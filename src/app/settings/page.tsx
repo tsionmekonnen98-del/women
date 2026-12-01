@@ -100,6 +100,10 @@ export default function SettingsPage() {
           </label>
         ))}
 
+        <p className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-950">
+          Voice input & navigation are OFF by default (privacy warning: speaking aloud can be overheard and browser speech services may process audio).
+        </p>
+
         <div>
           <label htmlFor="font-scale" className="block text-xs font-medium text-warm-900">
             Adjustable text size

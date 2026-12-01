@@ -2,7 +2,13 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { Building2, Lock, CheckCircle2, FileText, ArrowLeft } from 'lucide-react';
+
+const GapMapCharts = dynamic(
+  () => import('@/components/GapMapCharts').then((m) => m.GapMapCharts),
+  { ssr: false }
+);
 
 interface PartnerReferral {
   id: string;
@@ -193,6 +199,8 @@ export default function PartnerInboxPage() {
           </div>
         ))}
       </section>
+
+      <GapMapCharts />
 
       <section className="rounded-2xl border border-warm-200 bg-white p-4 space-y-2">
         <div className="flex items-center gap-2">

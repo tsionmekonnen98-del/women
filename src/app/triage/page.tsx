@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { EMERGENCY_CONFIG } from '@/config/emergency';
 import { ETHIOPIA_REGIONS } from '@/lib/directory-data';
 import { TtsButton } from '@/components/TtsButton';
+import { AiGuidePanel } from '@/components/AiGuidePanel';
 
 export default function TriagePage() {
   const { t } = useTranslation();
@@ -216,6 +217,8 @@ export default function TriagePage() {
           </div>
         </section>
       )}
+
+      <AiGuidePanel />
     </div>
   );
 }

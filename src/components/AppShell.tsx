@@ -29,9 +29,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     .filter(Boolean)
     .join(' ');
 
-  // Partner / Admin portal and offline fallback render without survivor disguise lock
+  // Partner / Admin portal, USSD simulator, white-label demo, and offline fallback
   const isPortalRoute =
-    pathname?.startsWith('/partner') || pathname?.startsWith('/offline');
+    pathname?.startsWith('/partner') ||
+    pathname?.startsWith('/offline') ||
+    pathname?.startsWith('/ussd') ||
+    pathname?.startsWith('/white-label');
 
   return (
     <I18nextProvider i18n={i18n}>

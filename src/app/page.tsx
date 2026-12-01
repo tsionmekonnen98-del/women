@@ -128,7 +128,7 @@ export default function HomePage() {
         })}
       </section>
 
-      {/* Footer links: Privacy Promise, Responsible Data, Partner Inbox */}
+      {/* Footer links: Privacy Promise, Responsible Data, Partner Inbox, USSD & White-Label */}
       <section className="grid grid-cols-2 gap-2 pt-1 text-xs">
         <Link
           href="/privacy"
@@ -142,7 +142,19 @@ export default function HomePage() {
           className="touch-target flex items-center justify-center gap-1.5 rounded-xl border border-warm-200 bg-white px-3 py-2.5 font-medium text-warm-900 hover:bg-warm-100"
         >
           <Building2 className="h-4 w-4 text-plum-700" aria-hidden="true" />
-          Partner Inbox (Demo)
+          Partner Inbox & Gap Map
+        </Link>
+        <Link
+          href="/ussd"
+          className="touch-target flex items-center justify-center gap-1.5 rounded-xl border border-warm-200 bg-white px-3 py-2.5 font-medium text-warm-900 hover:bg-warm-100"
+        >
+          *123# USSD Simulator
+        </Link>
+        <Link
+          href="/white-label"
+          className="touch-target flex items-center justify-center gap-1.5 rounded-xl border border-warm-200 bg-white px-3 py-2.5 font-medium text-warm-900 hover:bg-warm-100"
+        >
+          Campus / Workplace Demo
         </Link>
       </section>
     </div>

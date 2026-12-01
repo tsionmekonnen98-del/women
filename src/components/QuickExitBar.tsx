@@ -22,15 +22,30 @@ export function QuickExitBar() {
     await executeQuickExit(wipeSensitiveMemory);
   };
 
-  // Esc key triggers instant Quick Exit when in safe/onboarding/pin_lock mode
+  // Esc key & P2 Shake-to-Exit trigger instant Quick Exit
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && mode !== 'decoy') {
         void executeQuickExit(wipeSensitiveMemory);
       }
     };
+    let lastShake = 0;
+    const onMotion = (e: DeviceMotionEvent) => {
+      if (mode === 'decoy') return;
+      const acc = e.accelerationIncludingGravity;
+      if (!acc) return;
+      const mag = Math.hypot(acc.x ?? 0, acc.y ?? 0, acc.z ?? 0);
+      if (mag > 28 && Date.now() - lastShake > 1000) {
+        lastShake = Date.now();
+        void executeQuickExit(wipeSensitiveMemory);
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('devicemotion', onMotion);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('devicemotion', onMotion);
+    };
   }, [mode, wipeSensitiveMemory]);
 
   // Triple-tap anywhere on header / top bar triggers Quick Exit

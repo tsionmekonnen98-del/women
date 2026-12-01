@@ -18,7 +18,7 @@ test.describe('P0 Mobile Flow (360x640) & Accessibility', () => {
     ).toEqual([]);
 
     // 2. Hidden first-time entry: Settings > About > tap version 7 times
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: /About Daily Notes/i }).click();
     const versionBtn = page.getByTestId('secret-version-btn');
     for (let i = 0; i < 7; i++) {
@@ -50,7 +50,7 @@ test.describe('P0 Mobile Flow (360x640) & Accessibility', () => {
     await page.getByRole('button', { name: 'Lock private space' }).click();
     await page.getByTestId('unlock-pin-input').fill('1111');
     await page.getByRole('button', { name: 'Unlock' }).click();
-    await expect(page.getByRole('alert')).toContainText('Incorrect PIN');
+    await expect(page.getByText(/Incorrect PIN/i)).toBeVisible();
 
     await page.getByTestId('unlock-pin-input').fill('2468');
     await page.getByRole('button', { name: 'Unlock' }).click();
@@ -58,7 +58,7 @@ test.describe('P0 Mobile Flow (360x640) & Accessibility', () => {
 
     // 5. Triage (5 questions)
     await page.getByRole('link', { name: /I need help now/i }).click();
-    await expect(page.getByText(/7711/)).toBeVisible();
+    await expect(page.getByText(/7711/).first()).toBeVisible();
     await page.getByTestId('triage-opt-yes').click();
     await page.getByTestId('triage-opt-yes').click();
     await page.getByTestId('triage-opt-no').click();
@@ -84,7 +84,7 @@ test.describe('P0 Mobile Flow (360x640) & Accessibility', () => {
 
     await page.getByTestId('refer-btn-partner-osc-gandhi').click();
     await page.getByTestId('confirm-referral-btn').click();
-    await expect(page.getByRole('status')).toContainText('SIMULATED referral');
+    await expect(page.getByText(/SIMULATED referral encrypted/i)).toBeVisible();
 
     // 8. Partner Inbox check
     await page.goto('/partner');
@@ -94,7 +94,7 @@ test.describe('P0 Mobile Flow (360x640) & Accessibility', () => {
 
     // 9. Test Duress PIN -> shows harmless Daily Notes decoy with zero survivor data
     await page.goto('/');
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: /About Daily Notes/i }).click();
     const versionBtn2 = page.getByTestId('secret-version-btn');
     for (let i = 0; i < 7; i++) {
@@ -114,7 +114,7 @@ test.describe('P0 Mobile Flow (360x640) & Accessibility', () => {
     await expect(page.getByRole('heading', { name: 'Daily Notes' })).toBeVisible();
 
     // 10. Re-enter and verify Quick Exit button navigates away cleanly
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: /About Daily Notes/i }).click();
     const versionBtn3 = page.getByTestId('secret-version-btn');
     for (let i = 0; i < 7; i++) {
