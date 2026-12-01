@@ -101,7 +101,7 @@ export default function HomePage() {
               href={href}
               className="touch-target group flex items-center gap-3 rounded-2xl border border-warm-200 bg-white p-3 shadow-sm transition-colors hover:border-plum-300 hover:bg-plum-50/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum-700"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-tealcalm-50 text-tealcalm-800">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-tealcalm-50 text-tealcalm-700">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
