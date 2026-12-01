@@ -140,7 +140,7 @@ export function DecoyNotesApp() {
                     <div>
                       <h2 className="font-semibold text-warm-900">{note.title}</h2>
                       <p className="mt-1 text-sm text-warm-700">{note.body}</p>
-                      <p className="mt-1.5 text-xs text-warm-700/70">{note.updatedAt}</p>
+                      <p className="mt-1.5 text-xs text-warm-700">{note.updatedAt}</p>
                     </div>
                     <button
                       type="button"
