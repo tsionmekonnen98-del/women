@@ -35,6 +35,7 @@ export interface UssdSessionState {
     | 'CHECKIN_MENU'
     | 'CHECKIN_TIMER'
     | 'PRIVATE_SUPPORT'
+    | 'MONEY_INDEPENDENCE'
     | 'TIPS';
   history: string[];
   pin?: string;
@@ -69,6 +70,7 @@ const COPY: Record<
     checkinMenu: string;
     checkinTimer: string;
     privateSupport: string;
+    money: string;
     tips: string;
     bye: string;
     timeout: string;
@@ -76,7 +78,7 @@ const COPY: Record<
 > = {
   en: {
     pinPrompt: 'Carrier logs USSD. Create 4-digit PIN (0 Exit):',
-    menu: 'Menu:\n1 Urgent help\n2 Services\n3 Report\n4 Check-in\n5 Private care\n0 Exit',
+    menu: '1 Urgent help\n2 Find help\n3 Report\n4 Check-in\n5 Care 6 Money\n0 Exit',
     urgent: `Urgent:\nCall ${EMERGENCY_CONFIG.helpline.number} (24/7)\nPolice ${EMERGENCY_CONFIG.police.number}\n* Back 0 Exit`,
     services: 'Free first:\n1 Gandhi OSC\n2 EWLA Legal\n3 AWSAD Shelter\n* Back 0 Exit',
     reportType: 'Code only:\n1 Physical\n2 Sexual\n3 Threats\n4 Other\n* Back 0 Exit',
@@ -85,13 +87,14 @@ const COPY: Record<
     checkinMenu: 'Check-in:\n1 I am safe\n2 Timer\n3 Need help\n* Back 0 Exit',
     checkinTimer: 'Timer:\n1 30 min\n2 1 hour\n3 2 hours\n* Back 0 Exit',
     privateSupport: 'Free first:\n1 Free EWLA\n2 Lawyer (paid)\n3 Counsellor\n* Back',
+    money: 'Enat Bank (Proposed partner): Ask branch in person about women savings. Never share PIN. Free help 1st.\n* Back 0 Exit',
     tips: 'Safety: Keep phone charged, trusted code word, call 7711.\n* Back 0 Exit',
     bye: 'Session closed safely.',
     timeout: 'Session timed out for safety. Dial *123# again.',
   },
   am: {
     pinPrompt: 'USSD ይመዘገባል። ባለ 4 አሃዝ PIN ይፍጠሩ (0 መውጫ):',
-    menu: '1 አፋጣኝ እርዳታ\n2 አገልግሎት\n3 ሪፖርት\n4 ቼክ-ኢን\n5 የግል እርዳታ\n0 መውጫ',
+    menu: '1 አፋጣኝ እርዳታ\n2 አገልግሎት\n3 ሪፖርት\n4 ቼክ-ኢን\n5 እርዳታ 6 ገንዘብ\n0 መውጫ',
     urgent: `ይደውሉ ${EMERGENCY_CONFIG.helpline.number} ወይም ${EMERGENCY_CONFIG.police.number}\n* ተመለስ 0 መውጫ`,
     services: 'ነጻ ይቀድማል:\n1 ጋንዲ OSC\n2 EWLA ህግ\n3 AWSAD መጠለያ\n* ተመለስ',
     reportType: 'ዓይነት:\n1 አካላዊ\n2 ወሲባዊ\n3 ማስፈራሪያ\n4 ሌላ\n* ተመለስ',
@@ -101,6 +104,7 @@ const COPY: Record<
  
     checkinTimer: 'ሰዓት:\n1 30 ደቂቃ\n2 1 ሰዓት\n3 2 ሰዓት\n* ተመለስ',
     privateSupport: 'ነጻ ይቀድማል:\n1 ነጻ ህግ\n2 ጠበቃ\n3 አማካሪ\n* ተመለስ',
+    money: 'እናት ባንክ (የታቀደ አጋር): በቅርንጫፍ ስለ ሴቶች ቁጠባ ይጠይቁ። * ተመለስ 0 መውጫ',
     tips: 'ምክር: 7711 ይደውሉ። * ተመለስ 0 መውጫ',
     bye: 'ክፍለ ጊዜው በደህና ተዘግቷል።',
     timeout: 'ጊዜው አልቋል። እንደገና *123# ይደውሉ።',
@@ -116,6 +120,7 @@ const COPY: Record<
     checkinMenu: '1 Nagaa dha\n2 Sa’aatii\n3 Gargaarsa\n* Deebi’i 0 Bahi',
     checkinTimer: 'Sa’aatii:\n1 Daq 30\n2 Sa’a 1\n3 Sa’a 2\n* Deebi’i',
     privateSupport: 'Bilisaa dursa:\n1 Seera bilisaa\n2 Abukaatoo\n3 Gorsaa\n* Deebi’i',
+    money: 'Enat Bank (proposed): Damee biratti qusannoo dubartootaa gaafadhu. * Deebi’i',
     tips: '7711 bilbili. * Deebi’i 0 Bahi',
     bye: 'Nagaatti cufameera.',
     timeout: 'Yeroon dhumateera. *123# irra deebi’i.',
@@ -131,6 +136,7 @@ const COPY: Record<
     checkinMenu: '1 ደሓን እየ\n2 ሰዓት\n3 ሓገዝ\n* ተመለስ 0 ውጻእ',
     checkinTimer: 'ሰዓት:\n1 30 ደ\n2 1 ሰ\n3 2 ሰ\n* ተመለስ',
     privateSupport: 'ነጻ ይቅድም:\n1 ነጻ ሕጊ\n2 ጠበቃ\n3 ኣማኻሪ\n* ተመለስ',
+    money: 'Enat Bank (proposed): ብኣካል ንጨንፈር ሕተቲ። * ተመለስ 0 ውጻእ',
     tips: '7711 ደውሊ። * ተመለስ 0 ውጻእ',
     bye: 'ብሰላም ተዓጽዩ።',
     timeout: 'ግዜ ኣብቂዑ። *123# ደውሊ።',
@@ -283,6 +289,10 @@ export function processUssdInput(
         return { action: 'CON', message: clampScreen(c.privateSupport), session: nextSession };
       }
       if (input === '6') {
+        nextSession.step = 'MONEY_INDEPENDENCE';
+        return { action: 'CON', message: clampScreen(c.money), session: nextSession };
+      }
+      if (input === '7') {
         nextSession.step = 'TIPS';
         return { action: 'CON', message: clampScreen(c.tips), session: nextSession };
       }

@@ -13,8 +13,12 @@ import {
 import {
   buildDeterministicGuideReply,
   detectCrisisPhrase,
-} from '@/app/api/ai-guide/route';
+} from '@/lib/ai-guide';
 import { LEGAL_MANDATORY_DISCLAIMER } from '@/components/LegalPathway';
+import {
+  DEMO_ENAT_BRANCHES,
+  ENAT_BANK_DISCLOSURE,
+} from '@/lib/enat-bank-data';
 
 describe('P1 & P2 Invariants: USSD, Marketplace, AI Guide & Legal', () => {
   it('enforces USSD <= 160 chars, handles back (*), 0 exit, and session timeout', () => {
@@ -39,10 +43,12 @@ describe('P1 & P2 Invariants: USSD, Marketplace, AI Guide & Legal', () => {
     expect(r3.message).toMatch(/Free first/i);
     expect(r3.message.length).toBeLessThanOrEqual(USSD_MAX_CHARS);
 
-    // Back (*) returns to menu
+    // Back (*) then Money & independence (6)
     const rBack = processUssdInput(r3.session, '*', startMs + 5000);
     expect(rBack.action).toBe('CON');
-    expect(rBack.message).toContain('Menu:');
+    const rMoney = processUssdInput(rBack.session, '6', startMs + 5500);
+    expect(rMoney.message).toMatch(/Enat Bank/i);
+    expect(rMoney.message.length).toBeLessThanOrEqual(USSD_MAX_CHARS);
 
     // Timeout after expiry ends session safely
     const rTimeout = processUssdInput(rBack.session, '1', startMs + 500_000);
@@ -93,9 +99,11 @@ describe('P1 & P2 Invariants: USSD, Marketplace, AI Guide & Legal', () => {
     expect(diagReply.reply).toMatch(/cannot provide a medical diagnosis/i);
   });
 
-  it('includes mandatory Ethiopian-law pending disclaimer for Legal Pathway', () => {
+  it('includes mandatory Ethiopian-law pending disclaimer and Enat Bank proposed-partner disclosure', () => {
     expect(LEGAL_MANDATORY_DISCLAIMER).toBe(
       'General information, not legal advice. Ethiopian-law review by a qualified lawyer: PENDING.'
     );
+    expect(ENAT_BANK_DISCLOSURE).toMatch(/proposed partner/i);
+    expect(DEMO_ENAT_BRANCHES.every((b) => b.isDemo)).toBe(true);
   });
 });

@@ -36,22 +36,37 @@ interface AuditEntry {
   createdAt: string;
 }
 
+interface OutboxAlert {
+  id: string;
+  checkinId: string;
+  kind: string;
+  message: string;
+  createdAt: string;
+  simulated: true;
+}
+
 export default function PartnerInboxPage() {
   const [role, setRole] = useState<'partner' | 'admin' | null>(null);
   const [referrals, setReferrals] = useState<PartnerReferral[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
+  const [outboxAlerts, setOutboxAlerts] = useState<OutboxAlert[]>([]);
   const [loading, setLoading] = useState(false);
 
   const loadInbox = useCallback(async (activeRole: 'partner' | 'admin') => {
     setLoading(true);
     try {
-      const res = await fetch('/api/referrals', {
-        headers: { 'x-demo-role': activeRole },
-      });
-      if (res.ok) {
-        const data = await res.json();
+      const [refRes, outRes] = await Promise.all([
+        fetch('/api/referrals', { headers: { 'x-demo-role': activeRole } }),
+        fetch('/api/outbox'),
+      ]);
+      if (refRes.ok) {
+        const data = await refRes.json();
         setReferrals(data.referrals ?? []);
         setAuditLogs(data.auditLogs ?? []);
+      }
+      if (outRes.ok) {
+        const outData = await outRes.json();
+        setOutboxAlerts(outData.outbox ?? []);
       }
     } finally {
       setLoading(false);
@@ -59,9 +74,10 @@ export default function PartnerInboxPage() {
   }, []);
 
   useEffect(() => {
-    if (role) {
-      void loadInbox(role);
-    }
+    if (!role) return;
+    void loadInbox(role);
+    const timer = window.setInterval(() => void loadInbox(role), 10_000);
+    return () => window.clearInterval(timer);
   }, [role, loadInbox]);
 
   const updateStatus = async (
@@ -198,6 +214,31 @@ export default function PartnerInboxPage() {
             </div>
           </div>
         ))}
+      </section>
+
+      {/* SIMULATED Check-in Missed / Duress Outbox */}
+      <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-amber-950">
+            SIMULATED Check-in Outbox ({outboxAlerts.length})
+          </h2>
+          <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-950">
+            SIMULATED · 10s poll
+          </span>
+        </div>
+        {outboxAlerts.length === 0 ? (
+          <p className="text-xs text-amber-900">
+            No missed or duress check-ins yet. Start a 20s DEMO timer on Check-in to watch an alert appear here.
+          </p>
+        ) : (
+          <ul className="space-y-1.5 text-xs">
+            {outboxAlerts.map((a) => (
+              <li key={a.id} className="rounded-xl bg-white p-2.5 font-mono text-[11px] text-warm-900">
+                {a.message}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <GapMapCharts />

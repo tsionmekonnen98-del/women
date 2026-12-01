@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Sliders, Trash2, Shield, Eye, Volume2 } from 'lucide-react';
+import { Sliders, Trash2, Shield, Eye, Volume2, Calculator } from 'lucide-react';
 import i18n, { LANGUAGE_META } from '@/lib/i18n';
 import { useSafeStore } from '@/lib/store';
 import { wipeAllLocalData } from '@/lib/storage';
+import { sha256Hex, validateCustomFormula } from '@/lib/calc-parser';
 
 export default function SettingsPage() {
   const language = useSafeStore((s) => s.language);
@@ -20,8 +21,35 @@ export default function SettingsPage() {
   const sessionCases = useSafeStore((s) => s.sessionCases);
   const revokeAllConsentsAndCases = useSafeStore((s) => s.revokeAllConsentsAndCases);
   const wipeSensitiveMemory = useSafeStore((s) => s.wipeSensitiveMemory);
+  const setFormulas = useSafeStore((s) => s.setFormulas);
 
   const [deletedNotice, setDeletedNotice] = useState('');
+  const [secretFormulaInput, setSecretFormulaInput] = useState('');
+  const [duressFormulaInput, setDuressFormulaInput] = useState('');
+  const [formulaMsg, setFormulaMsg] = useState('');
+
+  const handleSaveFormula = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const err = validateCustomFormula(secretFormulaInput);
+    if (err) {
+      setFormulaMsg(err);
+      return;
+    }
+    const secretHash = await sha256Hex(secretFormulaInput);
+    let duressHash: string | undefined;
+    if (duressFormulaInput.trim()) {
+      const dErr = validateCustomFormula(duressFormulaInput);
+      if (dErr) {
+        setFormulaMsg(`Duress formula: ${dErr}`);
+        return;
+      }
+      duressHash = await sha256Hex(duressFormulaInput);
+    }
+    setFormulas(secretHash, duressHash);
+    setFormulaMsg('Custom calculator formula hash saved (SHA-256).');
+    setSecretFormulaInput('');
+    setDuressFormulaInput('');
+  };
 
   const handleWithdrawAndDeleteAll = async () => {
     for (const c of sessionCases) {
@@ -84,6 +112,7 @@ export default function SettingsPage() {
             ['simpleLanguage', 'Simple-language mode (short sentences)'],
             ['visualAlerts', 'Visual alerts instead of sound only'],
             ['ttsEnabled', 'Text-to-speech helpers'],
+            ['audioFirstMode', 'Audio-first mode (auto-read screens)'],
           ] as const
         ).map(([key, label]) => (
           <label
@@ -166,6 +195,40 @@ export default function SettingsPage() {
             className="mt-1 w-full accent-plum-700"
           />
         </div>
+      </section>
+
+      {/* Custom Calculator Secret Formula (Section 4.1) */}
+      <section className="rounded-2xl border border-warm-200 bg-white p-4 space-y-2.5 text-xs">
+        <div className="flex items-center gap-2 text-plum-800">
+          <Calculator className="h-4 w-4" aria-hidden="true" />
+          <h2 className="text-sm font-bold text-warm-900">Calculator Secret Formula</h2>
+        </div>
+        <p className="rounded-lg bg-amber-50 p-2 font-medium text-amber-950">
+          Demo defaults: <code>1+1=</code> opens app, <code>2+2=</code> opens decoy Notes. <strong>Do not use 1+1 in real life.</strong>
+        </p>
+        <form onSubmit={handleSaveFormula} className="space-y-2">
+          <input
+            type="text"
+            placeholder="New secret formula (min 4 chars, operator + =, e.g. 47+9=)"
+            value={secretFormulaInput}
+            onChange={(e) => setSecretFormulaInput(e.target.value)}
+            className="touch-target w-full rounded-xl border border-warm-300 px-3 py-2 font-mono"
+          />
+          <input
+            type="text"
+            placeholder="Optional duress formula (opens decoy Notes, e.g. 88-1=)"
+            value={duressFormulaInput}
+            onChange={(e) => setDuressFormulaInput(e.target.value)}
+            className="touch-target w-full rounded-xl border border-warm-300 px-3 py-2 font-mono"
+          />
+          <button
+            type="submit"
+            className="touch-target w-full rounded-xl bg-plum-700 px-3 py-2 font-bold text-white"
+          >
+            Save Formula Hash
+          </button>
+          {formulaMsg && <p className="font-semibold text-tealcalm-700">{formulaMsg}</p>}
+        </form>
       </section>
 
       {/* One-tap Delete Everything */}

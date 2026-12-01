@@ -212,7 +212,7 @@ export interface PaymentProvider {
 
 export const SimulatedPaymentProvider: PaymentProvider = {
   name: 'SIMULATED Ethiopian Gateway Adapter',
-  async processPayment(req) {
+  async processPayment(_req) {
     return {
       transactionId: `SIM-TX-${Date.now().toString().slice(-6)}`,
       status: 'simulated',

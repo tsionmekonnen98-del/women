@@ -17,10 +17,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 48px+ minimum accessible touch targets on interactive controls */
+/* 56px+ minimum accessible touch targets for motor inclusion */
 .touch-target {
-  min-height: 48px;
-  min-width: 48px;
+  min-height: 56px;
+  min-width: 56px;
 }
 
 /* High contrast mode */

@@ -1,31 +1,30 @@
-# WomenSafe ("Daily Notes") — 5-Minute Hackathon Pitch Script
+# WomenSafe ("Calculator") — 5-Minute Hackathon Pitch Script
 
 **Total Runtime:** 5:00 · **Demo Device Viewport:** 360×640 mobile (`DEMO DATA` / `SIMULATED` badges visible)
 
 ---
 
-### 0:00 – 0:45 | The Problem & Safety-First Hook
-- **Speaker:** "In Ethiopia, over 1 in 3 women experience violence, yet most tell no one—not because they don't want help, but because abusers check their phones, services are concentrated in cities, and digital tools often expose survivors."
-- **Show screen:** Launch `http://localhost:3000`. Point out tab title **`Daily Notes`** and working grocery notes + calculator.
-- **Speaker:** "If someone grabs her phone, it is a working Daily Notes app. Let's enter discreetly."
+### 0:00 – 0:45 | The Problem & Calculator Disguise
+- **Speaker:** "In Ethiopia, women who share phones with an abuser cannot safely open a GBV app. So WomenSafe opens as a working **Calculator**—neutral grey, safe arithmetic, zero trace."
+- **Demo:** Calculate `3+4=` -> `7`. Then type secret formula **`1+1=`** (customizable in Settings) -> unlocks the **6-tile Home screen** with English/Amharic icons & speaker buttons.
 
-### 0:45 – 1:45 | P0 Core Flow: Zero-Knowledge Entry, Triage & Encrypted Report
-- **Action:** Tap `Settings > About Daily Notes > Version 2.4.1` **7 times**.
-- **Action:** Select language (`አማርኛ` / `English`), step past *"What this app cannot hide"* (honest disclosure), set Secret PIN `2468` & Duress PIN `9999`.
-- **Action:** Open **I need help now** (`/triage`) -> show `7711` / `991` banner (`VERIFY BEFORE DEMO`), answer/skip 5 calm questions, ask the **AI Guide** `"I am in immediate danger"` -> instant `7711` escalation.
-- **Action:** Tap **Make a Confidential Encrypted Report** (`/report`) -> note EXIF/GPS strip on photos, zero perpetrator fields, and **PBKDF2 (600k) + HKDF + AES-256-GCM** client-side encryption -> receive `Case Code` + `Secret Phrase`.
+### 0:45 – 1:45 | "No Reading, No Typing" Tap-Only Report & Free-First Directory
+- **Demo:** Tap **Tell what happened** (`የሆነውን ንገሪን`) -> tap picture icons (`Hurt body`, `Today`, `Yes I'm safe`, `Medical care`, `Addis Ababa`, `Check back`), pick a 4-digit PIN on the **56px+ NumberPad** -> encrypted client-side (`PBKDF2` + `AES-256-GCM`) -> Case Code read aloud.
+- **Demo:** Open **Help near me** -> Free public/NGO services strictly ranked first -> send minimal consented packet (`SIMULATED`).
 
-### 1:45 – 2:45 | Free-First Directory & Two-Layer Partner Inbox
-- **Action:** Open **Get Help** (`/get-help`) -> show **FREE public services strictly ranked first**, send a minimal consented packet (`SIMULATED`) showing exact JSON fields before sending.
-- **Action:** Switch to **Partner Inbox** (`/partner`) -> sign in as Verified Partner (`DEMO DATA`), show partner sees only the minimal consented packet (never full narrative), mark accepted, show zero-PII Audit Log + **Anonymised Gap Map** (`min group size >= 5`, small cells suppressed).
+### 1:45 – 2:45 | Partner Inbox, 20-Second Check-in & SIMULATED Outbox
+- **Demo:** Open **Check-in "I'm safe"** -> start **`20s DEMO`** timer (or duress check-in) -> switch to `/partner` -> show Referral Inbox (minimal packet only), **SIMULATED Outbox** alert, and `<5` suppressed Insights / Gap Map.
 
-### 2:45 – 3:45 | Inclusion & Sustainability: USSD `*123#` & Private Support
-- **Action:** Open **`*123#` USSD Simulator** (`/ussd`) -> dial `*123#` for basic feature phones with zero internet data (`<= 160` chars, HMAC phone hashing).
-- **Action:** Open **Private Support Marketplace** (`/private-support`) -> Free/Pro Bono `"Trusted"` lawyers & counsellors ranked first (`0 ETB` survivor fee), transparent `12%` professional-paid fee & NGO voucher (`NGOCARE2026`), and Revenue & Impact `DEMO DATA` dashboard.
+### 2:45 – 3:45 | Enat Bank "Money & Independence" & USSD `*123#`
+- **Demo:** Open **Money & independence** (`/money`) -> text-only, *"Proposed partner, services to be confirmed"*, no account linking/logins, free help first, and **`SIMULATED` Proposed Enat Bank Safe Fund** voucher paid directly to a lawyer/counsellor so nothing shows on her statement.
+- **Demo:** Open **`*123#` USSD Simulator** (`/ussd`) -> basic-phone zero-data access including `6 Money`.
 
-### 3:45 – 4:30 | Check-in SOS, Pathways & Wellbeing
-- **Action:** Show `/checkin` (safe-return timer, silent duress check-in, opt-in `sms:` SOS plainly stating she must press Send) and `/my-plan` (Health 72h guide, Legal draft prep with `"PENDING"` lawyer review notice, encrypted Safety Plan, offline Wellbeing, Consent Ledger).
+### 3:45 – 4:25 | Quick Exit, Duress Notes & Judging Criteria Map
+- **Demo:** Press **Quick Exit** (`Esc` / triple-tap / button) -> stops audio, wipes memory, returns to **Calculator**. Type **`2+2=`** -> opens harmless shopping-list **Notes**.
+- **Judging Alignment:** Safety/Privacy/Do No Harm (30%) · Impact (25%) · Inclusion/No-Typing/USSD (25%) · Execution & Enat Bank Sustainability (20%).
 
-### 4:30 – 5:00 | Quick Exit & Close
-- **Action:** Press **Quick Exit** (or `Esc`) -> memory wiped, redirected cleanly to Wikipedia.
-- **Speaker:** "Safety is free forever, built with Do-No-Harm security, inclusion from basic-phone USSD to TalkBack, and a sustainable ethical model. Thank you."
+### 4:25 – 5:00 | Roadmap Slide (Future Work)
+- Native Android wrapper for covert SMS where web APIs are restricted.
+- Formal Ethio Telecom / Safaricom Ethiopia `*123#` USSD partnership.
+- Real **Enat Bank** partnership & Safe Fund governance confirmation.
+- Production Telebirr / Chapa payments, native-speaker translation & Deaf sign-language review, Ethiopian legal review, and independent penetration test.

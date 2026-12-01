@@ -77,19 +77,44 @@ export function GapMapCharts() {
       </div>
 
       <div className="space-y-1.5">
-        <h3 className="font-bold text-warm-900">Visible Pattern Buckets (n ≥ 5)</h3>
-        {visibleTrends.map((row, idx) => (
-          <div
-            key={idx}
-            className="flex items-center justify-between rounded-lg bg-warm-50 px-3 py-2"
-          >
-            <span>
-              <strong>{row.region}</strong> · {row.incidentType} · {row.setting} ·{' '}
-              {row.relationshipCategory} · {row.timeBand}
-            </span>
-            <span className="font-bold text-plum-800">{row.count}</span>
-          </div>
-        ))}
+        <h3 className="font-bold text-warm-900">
+          Insights Table (Incident Type × Region · &lt;5 Suppressed)
+        </h3>
+        <div className="overflow-x-auto rounded-xl border border-warm-200">
+          <table className="w-full text-left text-[11px]">
+            <thead className="bg-warm-100 text-warm-900">
+              <tr>
+                <th className="px-2.5 py-2">Region</th>
+                <th className="px-2.5 py-2">Incident Type</th>
+                <th className="px-2.5 py-2">Setting</th>
+                <th className="px-2.5 py-2 text-right">Count</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-warm-200">
+              {visibleTrends.map((row, idx) => (
+                <tr key={idx}>
+                  <td className="px-2.5 py-1.5 font-semibold">{row.region}</td>
+                  <td className="px-2.5 py-1.5">{row.incidentType}</td>
+                  <td className="px-2.5 py-1.5">{row.setting}</td>
+                  <td className="px-2.5 py-1.5 text-right font-bold text-plum-800">
+                    {row.count}
+                  </td>
+                </tr>
+              ))}
+              {regionalGap
+                .filter((g) => g.suppressed)
+                .slice(0, 3)
+                .map((g) => (
+                  <tr key={g.region} className="bg-warm-50 text-warm-700">
+                    <td className="px-2.5 py-1.5">{g.region}</td>
+                    <td className="px-2.5 py-1.5">All types</td>
+                    <td className="px-2.5 py-1.5">All</td>
+                    <td className="px-2.5 py-1.5 text-right font-semibold">&lt;5</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );

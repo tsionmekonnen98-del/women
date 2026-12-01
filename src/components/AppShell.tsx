@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/lib/i18n';
 import { useSafeStore } from '@/lib/store';
+import { CalculatorDisguise } from './CalculatorDisguise';
 import { DecoyNotesApp } from './DecoyNotesApp';
 import { PinLockScreen } from './PinLockScreen';
 import { OnboardingFlow } from './OnboardingFlow';
@@ -43,6 +44,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <main className="mx-auto min-h-screen max-w-2xl bg-warm-50 p-4">
             {children}
           </main>
+        ) : mode === 'calculator' ? (
+          <CalculatorDisguise />
         ) : mode === 'decoy' ? (
           <DecoyNotesApp />
         ) : mode === 'pin_lock' ? (

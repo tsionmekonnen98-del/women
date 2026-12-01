@@ -25,13 +25,13 @@ export function QuickExitBar() {
   // Esc key & P2 Shake-to-Exit trigger instant Quick Exit
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && mode !== 'decoy') {
+      if (e.key === 'Escape' && mode !== 'calculator' && mode !== 'decoy') {
         void executeQuickExit(wipeSensitiveMemory);
       }
     };
     let lastShake = 0;
     const onMotion = (e: DeviceMotionEvent) => {
-      if (mode === 'decoy') return;
+      if (mode === 'calculator' || mode === 'decoy') return;
       const acc = e.accelerationIncludingGravity;
       if (!acc) return;
       const mag = Math.hypot(acc.x ?? 0, acc.y ?? 0, acc.z ?? 0);
@@ -69,7 +69,7 @@ export function QuickExitBar() {
 
     const timer = window.setInterval(() => {
       if (Date.now() - lastActivityAt > inactivityTimeoutMs) {
-        setMode(pinHash ? 'pin_lock' : 'decoy');
+        setMode(pinHash ? 'pin_lock' : 'calculator');
       }
     }, 5000);
 

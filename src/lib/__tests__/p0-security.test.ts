@@ -19,6 +19,14 @@ import {
   hmacPhoneNumber,
   insertEncryptedReport,
 } from '../demo-backend';
+import {
+  evaluateCalculatorExpression,
+  sha256Hex,
+  validateCustomFormula,
+} from '../calc-parser';
+import {
+  DEFAULT_SECRET_FORMULA_HASH,
+} from '../store';
 
 describe('P0 Security, Crypto, Ranking & Anonymity Invariants', () => {
   beforeEach(() => {
@@ -137,5 +145,20 @@ describe('P0 Security, Crypto, Ranking & Anonymity Invariants', () => {
     expect(trends.visible.every((b) => b.count >= 5)).toBe(true);
     expect(trends.suppressedCellCount).toBeGreaterThanOrEqual(2);
     expect(trends.visible.some((b) => b.region === 'Gambella')).toBe(false);
+  });
+
+  it('evaluates calculator safely without eval and validates secret/duress formula hashes', async () => {
+    expect(evaluateCalculatorExpression('12+8*2')).toBe('28');
+    expect(evaluateCalculatorExpression('9/0')).toBe('Error');
+    expect(evaluateCalculatorExpression('alert(1)')).toBe('Error');
+
+    const secretHash = await sha256Hex('1+1=');
+    const duressHash = await sha256Hex('2+2=');
+    expect(secretHash).toBe(DEFAULT_SECRET_FORMULA_HASH);
+    expect(duressHash).not.toBe(secretHash);
+
+    expect(validateCustomFormula('1+1')).toMatch(/4 characters/i);
+    expect(validateCustomFormula('1234=')).toMatch(/operator/i);
+    expect(validateCustomFormula('47+9=')).toBeNull();
   });
 });

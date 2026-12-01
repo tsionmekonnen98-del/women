@@ -2,13 +2,13 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Daily Notes',
-    short_name: 'Daily Notes',
-    description: 'Simple personal notes and quick calculations.',
+    name: 'Calculator',
+    short_name: 'Calculator',
+    description: 'Simple offline calculator.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#faf8f5',
-    theme_color: '#faf8f5',
+    background_color: '#f5f5f5',
+    theme_color: '#f5f5f5',
     icons: [
       {
         src: '/icon.svg',

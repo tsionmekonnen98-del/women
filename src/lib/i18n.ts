@@ -36,7 +36,7 @@ export const resources = {
   en: {
     translation: {
       app: {
-        disguiseTitle: 'Daily Notes',
+        disguiseTitle: 'Calculator',
         quickExit: 'Quick Exit',
         safeModeBanner: 'Private Mode · Memory-only by default',
         machineDraftNote: '',
@@ -99,7 +99,7 @@ export const resources = {
   am: {
     translation: {
       app: {
-        disguiseTitle: 'Daily Notes',
+        disguiseTitle: 'Calculator',
         quickExit: 'ፈጣን መውጫ',
         safeModeBanner: 'የግል ሁኔታ · በማህደረ ትውስታ ብቻ',
         machineDraftNote: 'በማሽን የተተረጎመ — የአፍ መፍቻ ቋንቋ ግምገማ ያስፈልገዋል (needs native-speaker review)',
@@ -162,7 +162,7 @@ export const resources = {
   om: {
     translation: {
       app: {
-        disguiseTitle: 'Daily Notes',
+        disguiseTitle: 'Calculator',
         quickExit: 'Bahiinsa Ariifataa',
         safeModeBanner: 'Haala Dhuunfaa · Kuusaa yaadannoo keessatti qofa',
         machineDraftNote: 'Maashinaan kan hiikame — gulaallii afaan dhalootaa barbaachisa (needs native-speaker review)',
@@ -225,7 +225,7 @@ export const resources = {
   ti: {
     translation: {
       app: {
-        disguiseTitle: 'Daily Notes',
+        disguiseTitle: 'Calculator',
         quickExit: 'ቅልጡፍ መውጽኢ',
         safeModeBanner: 'ውልቃዊ ኩነታት · ኣብ ሜሞሪ ጥራይ',
         machineDraftNote: 'ብማሽን ዝተተርጎመ — ብተዛራባይ ቋንቋ ክረአ የድሊ (needs native-speaker review)',

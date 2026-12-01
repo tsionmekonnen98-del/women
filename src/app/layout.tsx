@@ -3,8 +3,8 @@ import './globals.css';
 import { AppShell } from '@/components/AppShell';
 
 export const metadata: Metadata = {
-  title: 'Daily Notes',
-  description: 'Simple offline-capable personal notes and calculator.',
+  title: 'Calculator',
+  description: 'Standard calculator utility.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: '/icon.svg',

@@ -1,5 +1,5 @@
 import { openDB, deleteDB, type IDBPDatabase } from 'idb';
-import { EMERGENCY_CONFIG } from '@/config/emergency';
+import { stopAllAudio } from './audio';
 
 const DB_NAME = 'dailynotes-vault';
 const DB_VERSION = 1;
@@ -96,13 +96,14 @@ export async function wipeAllLocalData(): Promise<void> {
 }
 
 /**
- * Executes Quick Exit: wipes memory callback, clears local session/caches,
- * and replaces browser history entry with a neutral site.
+ * Executes Quick Exit: stops audio, wipes memory callback, clears local caches,
+ * and replaces browser history back to the Calculator disguise ("/").
  */
 export async function executeQuickExit(
   wipeMemoryFn: () => void,
-  redirectUrl: string = EMERGENCY_CONFIG.quickExitFallbackUrl
+  redirectUrl: string = '/'
 ): Promise<void> {
+  stopAllAudio();
   wipeMemoryFn();
   await wipeAllLocalData();
   if (typeof window !== 'undefined') {

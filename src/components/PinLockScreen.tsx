@@ -114,10 +114,10 @@ export function PinLockScreen() {
 
         <button
           type="button"
-          onClick={() => setMode('decoy')}
+          onClick={() => setMode('calculator')}
           className="touch-target w-full rounded-xl border border-warm-200 px-4 py-2 text-xs font-medium text-warm-700 hover:bg-warm-100"
         >
-          Return to Daily Notes
+          Return to Calculator
         </button>
       </div>
     </div>

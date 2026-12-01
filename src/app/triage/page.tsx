@@ -73,20 +73,29 @@ export default function TriagePage() {
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
           <div className="space-y-2">
             <p className="font-semibold">{t('triage.immediateDanger')}</p>
+            <p className="text-[11px] font-medium">
+              Honest note: This app does not call anyone for you—tapping opens your phone dialer.
+            </p>
             <div className="flex flex-wrap gap-2">
               <a
                 href={EMERGENCY_CONFIG.helpline.telHref}
                 className="touch-target inline-flex items-center gap-1 rounded-lg bg-red-700 px-3 py-1.5 font-bold text-white"
               >
                 <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-                {EMERGENCY_CONFIG.helpline.number}
+                Call {EMERGENCY_CONFIG.helpline.number}
               </a>
               <a
                 href={EMERGENCY_CONFIG.police.telHref}
                 className="touch-target inline-flex items-center gap-1 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-900"
               >
-                Police {EMERGENCY_CONFIG.police.number}
+                Call {EMERGENCY_CONFIG.police.number}
               </a>
+              <Link
+                href="/get-help"
+                className="touch-target inline-flex items-center rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-900"
+              >
+                Nearest help
+              </Link>
               <span className="self-center text-[10px] font-medium text-red-800">
                 {EMERGENCY_CONFIG.verifyNotice}
               </span>

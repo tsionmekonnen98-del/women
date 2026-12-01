@@ -30,7 +30,7 @@ export default function CheckinPage() {
   const trustedContact = useSafeStore((s) => s.trustedContact);
   const setTrustedContact = useSafeStore((s) => s.setTrustedContact);
 
-  const [duration, setDuration] = useState<30 | 60 | 120>(30);
+  const [durationSec, setDurationSec] = useState<number>(1800);
   const [contactPhone, setContactPhone] = useState(trustedContact?.phone ?? '');
   const [duressConfirmCode, setDuressConfirmCode] = useState('');
   const [checkins, setCheckins] = useState<CheckinRecord[]>([]);
@@ -54,6 +54,8 @@ export default function CheckinPage() {
 
   useEffect(() => {
     void loadCheckins();
+    const id = window.setInterval(() => void loadCheckins(), 5000);
+    return () => window.clearInterval(id);
   }, []);
 
   const handleStartTimer = async () => {
@@ -77,13 +79,14 @@ export default function CheckinPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         verifierHash,
-        durationMinutes: duration,
+        durationSeconds: durationSec,
         encryptedContact,
         iv,
       }),
     });
     if (res.ok) {
-      setUiStatusMessage(`Safe-return timer started for ${duration} minutes.`);
+      const label = durationSec < 60 ? `${durationSec}s (DEMO)` : `${durationSec / 60}m`;
+      setUiStatusMessage(`Safe-return timer started for ${label}.`);
       await loadCheckins();
     }
   };
@@ -153,19 +156,27 @@ export default function CheckinPage() {
       {/* Safe-return timer */}
       <section className="rounded-2xl border border-warm-200 bg-white p-4 space-y-3 text-xs">
         <h2 className="text-sm font-bold text-warm-900">1. Safe-Return Timer</h2>
-        <div className="grid grid-cols-3 gap-2">
-          {([30, 60, 120] as const).map((mins) => (
+        <div className="grid grid-cols-4 gap-1.5">
+          {(
+            [
+              [20, '20s DEMO'],
+              [1800, '30 min'],
+              [3600, '1 hour'],
+              [7200, '2 hours'],
+            ] as const
+          ).map(([secs, label]) => (
             <button
-              key={mins}
+              key={secs}
               type="button"
-              onClick={() => setDuration(mins)}
-              className={`touch-target rounded-xl border py-2 font-semibold ${
-                duration === mins
+              data-testid={`timer-${secs}`}
+              onClick={() => setDurationSec(secs)}
+              className={`touch-target rounded-xl border py-2 text-[11px] font-semibold ${
+                durationSec === secs
                   ? 'border-plum-600 bg-plum-50 text-plum-900'
                   : 'border-warm-200 text-warm-800'
               }`}
             >
-              {mins === 30 ? '30 min' : mins === 60 ? '1 hour' : '2 hours'}
+              {label}
             </button>
           ))}
         </div>
@@ -190,7 +201,7 @@ export default function CheckinPage() {
           onClick={() => void handleStartTimer()}
           className="touch-target w-full rounded-xl bg-plum-700 px-4 py-3 font-bold text-white"
         >
-          Start {duration}m Safe-Return Timer
+          Start {durationSec < 60 ? `${durationSec}s (DEMO)` : `${durationSec / 60}m`} Safe-Return Timer
         </button>
 
         {uiStatusMessage && (

@@ -3,16 +3,20 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
-  FileLock2,
-  ShieldCheck,
-  Mic,
-  MicOff,
-  Image as ImageIcon,
+  ArrowLeft,
   CheckCircle2,
-  AlertTriangle,
-  Copy,
+  HandHeart,
+  HeartPulse,
+  Home,
+  Landmark,
+  MessageSquareWarning,
+  PhoneCall,
+  Scale,
+  ShieldAlert,
+  Smartphone,
+  SkipForward,
+  UserCheck,
 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 import {
   DEMO_DIRECTORY_SERVICES,
   ETHIOPIA_REGIONS,
@@ -23,163 +27,97 @@ import {
   encryptJson,
   generateCaseCode,
   generateDemoRsaKeyPair,
-  generateSecretPhrase,
   hybridEncryptPacket,
-  stripImageExif,
 } from '@/lib/crypto';
+import { EMERGENCY_CONFIG } from '@/config/emergency';
 import { useSafeStore } from '@/lib/store';
+import { AudioPlayerButton } from '@/components/AudioPlayerButton';
+import { NumberPad } from '@/components/NumberPad';
 
-export default function ReportPage() {
-  const { t } = useTranslation();
+const INCIDENT_ICONS = [
+  { code: 'physical' as const, label: 'Hurt body', am: 'አካላዊ ጥቃት', icon: ShieldAlert },
+  { code: 'sexual' as const, label: 'Forced sex', am: 'ወሲባዊ ጥቃት', icon: HeartPulse },
+  { code: 'emotional' as const, label: 'Threats / words', am: 'ዛቻ / ስድብ', icon: MessageSquareWarning },
+  { code: 'economic' as const, label: 'Money control', am: 'የገንዘብ ቁጥጥር', icon: Landmark },
+  { code: 'online' as const, label: 'Online harm', am: 'በኢንተርኔት', icon: Smartphone },
+  { code: 'other' as const, label: 'Other', am: 'ሌላ', icon: HandHeart },
+];
+
+const SUPPORT_OPTIONS: {
+  id: ServiceCategory | 'money' | 'info';
+  label: string;
+  icon: typeof HeartPulse;
+}[] = [
+  { id: 'medical', label: 'Medical care', icon: HeartPulse },
+  { id: 'psychosocial', label: 'Counselling', icon: UserCheck },
+  { id: 'legal', label: 'Free legal help', icon: Scale },
+  { id: 'shelter', label: 'Safe place / shelter', icon: Home },
+  { id: 'money', label: 'Money help', icon: Landmark },
+  { id: 'info', label: 'Just information', icon: HandHeart },
+];
+
+/**
+ * Tap-Only Confidential Report Wizard (Section 4.3 & 4.4):
+ * - Zero typing required: icons + multi-select + big number pad
+ * - One question per screen, progress dots, every step skippable
+ * - Client-side AES-256-GCM encryption; no perpetrator identifiers, no narrative required
+ */
+export default function TapOnlyReportPage() {
   const language = useSafeStore((s) => s.language);
   const retentionDays = useSafeStore((s) => s.retentionDays);
   const addSessionCase = useSafeStore((s) => s.addSessionCase);
   const addConsentEntry = useSafeStore((s) => s.addConsentEntry);
 
-  const [isMinor, setIsMinor] = useState(false);
-  const [incidentCode, setIncidentCode] = useState<
-    'physical' | 'sexual' | 'emotional' | 'economic' | 'online' | 'other'
-  >('physical');
-  const [setting, setSetting] = useState<
-    'home' | 'workplace' | 'school' | 'online' | 'public' | 'unspecified'
-  >('home');
-  const [relationshipCategory, setRelationshipCategory] = useState<
-    'partner' | 'family' | 'colleague' | 'stranger' | 'unknown'
-  >('partner');
-  const [timeBand, setTimeBand] = useState<
-    'morning' | 'afternoon' | 'evening' | 'night' | 'unknown'
-  >('evening');
+  const [step, setStep] = useState(0); // 0..6 (7 steps incl. PIN pad)
+  const [selectedIncidents, setSelectedIncidents] = useState<
+    ('physical' | 'sexual' | 'emotional' | 'economic' | 'online' | 'other')[]
+  >([]);
+  const [whenBand, setWhenBand] = useState<'today' | 'week' | 'longer' | 'skip'>('today');
+  const [safeNow, setSafeNow] = useState<'yes' | 'no' | 'unsure' | null>(null);
+  const [wantedHelp, setWantedHelp] = useState<string[]>(['medical']);
   const [region, setRegion] = useState<string>('Addis Ababa');
-  const [incidentDate, setIncidentDate] = useState('');
-  const [narrative, setNarrative] = useState('');
-  const [voiceEnabled, setVoiceEnabled] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [gpsEnabled, setGpsEnabled] = useState(false);
-  const [gpsCoords, setGpsCoords] = useState<string | null>(null);
-  const [stayAnonymous, setStayAnonymous] = useState(true);
-  const [sanitizedPhoto, setSanitizedPhoto] = useState<{
-    cleanDataUrl: string;
-    stripped: boolean;
-    sizeBytes: number;
-  } | null>(null);
-
-  const [consentedServices, setConsentedServices] = useState<ServiceCategory[]>([
-    'medical',
-  ]);
-  const [shareNarrativeExplicitly, setShareNarrativeExplicitly] = useState(false);
+  const [contactPref, setContactPref] = useState<'check_back' | 'call' | 'sms'>('check_back');
+  const [isMinor, setIsMinor] = useState(false);
+  const [userPin, setUserPin] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
   const [receipt, setReceipt] = useState<{
     caseCode: string;
-    secretPhrase: string;
-    verifierHash: string;
-    expiresAt: string;
+    pin: string;
     referralCount: number;
   } | null>(null);
 
-  const toggleService = (svc: ServiceCategory) => {
-    setConsentedServices((prev) =>
-      prev.includes(svc) ? prev.filter((s) => s !== svc) : [...prev, svc]
+  const toggleIncident = (code: (typeof INCIDENT_ICONS)[number]['code']) => {
+    setSelectedIncidents((prev) =>
+      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
     );
   };
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const cleaned = await stripImageExif(file);
-      setSanitizedPhoto(cleaned);
-    } catch {
-      setError('Could not process image safely. You can continue without a photo.');
-    }
+  const toggleWantedHelp = (id: string) => {
+    setWantedHelp((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
   };
 
-  const handleVoiceToggle = () => {
-    if (!voiceEnabled) {
-      setVoiceEnabled(true);
-      return;
-    }
-    setVoiceEnabled(false);
-    setIsListening(false);
-  };
-
-  const startVoiceDictation = () => {
-    if (!voiceEnabled || typeof window === 'undefined') return;
-    const SpeechRec =
-      (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setError('Speech-to-text is unavailable in this browser. Please type instead.');
-      return;
-    }
-    try {
-      const rec = new (SpeechRec as new () => {
-        lang: string;
-        onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-        onend: () => void;
-        start: () => void;
-      })();
-      rec.lang = language === 'am' ? 'am-ET' : 'en-US';
-      setIsListening(true);
-      rec.onresult = (ev) => {
-        const text = ev.results?.[0]?.[0]?.transcript ?? '';
-        if (text) setNarrative((prev) => `${prev} ${text}`.trim());
-      };
-      rec.onend = () => setIsListening(false);
-      rec.start();
-    } catch {
-      setIsListening(false);
-    }
-  };
-
-  const handleGpsOptIn = () => {
-    if (gpsEnabled) {
-      setGpsEnabled(false);
-      setGpsCoords(null);
-      return;
-    }
-    if (typeof navigator !== 'undefined' && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setGpsEnabled(true);
-          setGpsCoords(
-            `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`
-          );
-        },
-        () => {
-          setError('Location permission declined. Manual region is enough.');
-        }
-      );
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
+    if (userPin.length < 4) return;
     setSubmitting(true);
-    setError('');
     try {
       const caseCode = generateCaseCode();
-      const secretPhrase = generateSecretPhrase();
       const { verifierHash, aesKey, saltB64 } = await deriveCaseKeys(
         caseCode,
-        secretPhrase
+        userPin
       );
+      const primaryIncident = selectedIncidents[0] ?? 'other';
 
-      // Layer 1: Full narrative + sanitized photo encrypted locally ONLY
-      const privatePayload = {
-        incidentCode,
-        incidentDate: incidentDate || null,
-        narrative: narrative.trim() || null,
-        gpsCoords: gpsEnabled ? gpsCoords : null,
-        hasSanitizedPhoto: Boolean(sanitizedPhoto),
-        photoDataUrl: sanitizedPhoto?.cleanDataUrl ?? null,
-        stayAnonymous,
+      const encrypted = await encryptJson(aesKey, {
+        incidents: selectedIncidents.length ? selectedIncidents : ['other'],
+        whenBand,
+        safeNow,
+        contactPref,
         isMinor,
         createdAt: new Date().toISOString(),
-      };
-      const encrypted = await encryptJson(aesKey, privatePayload);
+      });
 
       const res = await fetch('/api/reports', {
         method: 'POST',
@@ -189,52 +127,39 @@ export default function ReportPage() {
           ciphertext: encrypted.ciphertext,
           iv: encrypted.iv,
           salt: saltB64,
-          incidentCode,
-          setting,
-          relationshipCategory,
-          timeBand,
+          incidentCode: primaryIncident,
+          setting: 'unspecified',
+          relationshipCategory: 'unknown',
+          timeBand: whenBand === 'today' ? 'evening' : 'unknown',
           region,
           isMinor,
           retentionDays,
         }),
       });
+      if (!res.ok) throw new Error('Could not save report');
+      const saved = (await res.json()) as { id: string };
 
-      if (!res.ok) {
-        throw new Error('Could not save encrypted report');
-      }
-      const saved = (await res.json()) as { id: string; expiresAt: string };
-
-      // Layer 2: Two-layer minimal consented referral packets (hybrid-encrypted)
-      const servicesToRoute = isMinor
-        ? Array.from(new Set<ServiceCategory>([...consentedServices, 'child_protection']))
-        : consentedServices;
+      const serviceCats = wantedHelp.filter((w): w is ServiceCategory =>
+        ['medical', 'psychosocial', 'legal', 'shelter', 'child_protection'].includes(w)
+      );
+      const finalCats = isMinor
+        ? Array.from(new Set<ServiceCategory>([...serviceCats, 'child_protection']))
+        : serviceCats;
 
       let referralCount = 0;
-      for (const svc of servicesToRoute) {
+      for (const svc of finalCats) {
         const partner =
           DEMO_DIRECTORY_SERVICES.find(
-            (p) =>
-              p.isFree &&
-              p.serviceTypes.includes(svc) &&
-              (!isMinor || p.isChildSafe)
-          ) ||
-          DEMO_DIRECTORY_SERVICES.find((p) => p.serviceTypes.includes(svc));
-
-        if (!partner) continue;
-
-        const minimalPacket = {
+            (p) => p.isFree && p.serviceTypes.includes(svc)
+          ) || DEMO_DIRECTORY_SERVICES[0];
+        const kp = await generateDemoRsaKeyPair();
+        const hybrid = await hybridEncryptPacket(kp.publicKeyJwk, {
           serviceType: svc,
           region,
           language,
-          contactPreference: stayAnonymous
-            ? 'Anonymous case-code status check'
-            : 'Survivor-initiated contact',
-          urgency: 'Prompt support requested',
-          optionalNarrative: shareNarrativeExplicitly ? narrative.trim() : undefined,
-        };
-
-        const kp = await generateDemoRsaKeyPair();
-        const hybrid = await hybridEncryptPacket(kp.publicKeyJwk, minimalPacket);
+          contactPreference: contactPref,
+          urgency: safeNow === 'no' ? 'Immediate' : 'Standard',
+        });
 
         const refRes = await fetch('/api/referrals', {
           method: 'POST',
@@ -252,8 +177,8 @@ export default function ReportPage() {
               serviceType: svc,
               region,
               language,
-              contactPreference: minimalPacket.contactPreference,
-              urgency: minimalPacket.urgency,
+              contactPreference: contactPref,
+              urgency: safeNow === 'no' ? 'Immediate' : 'Standard',
             },
           }),
         });
@@ -261,7 +186,7 @@ export default function ReportPage() {
           referralCount++;
           addConsentEntry({
             id: `consent-${Date.now()}-${svc}`,
-            scope: `Minimal referral (${svc})`,
+            scope: `Tap-only referral (${svc})`,
             recipientName: partner.name,
             grantedAt: new Date().toISOString(),
             retentionDays,
@@ -273,24 +198,16 @@ export default function ReportPage() {
         caseCode,
         verifierHash,
         saltB64,
-        incidentCode,
+        incidentCode: primaryIncident,
         region,
         isMinor,
         status: 'submitted',
         createdAt: new Date().toISOString(),
         retentionDays,
-        selectedServices: servicesToRoute,
+        selectedServices: finalCats,
       });
 
-      setReceipt({
-        caseCode,
-        secretPhrase,
-        verifierHash,
-        expiresAt: saved.expiresAt,
-        referralCount,
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Submission error');
+      setReceipt({ caseCode, pin: userPin, referralCount });
     } finally {
       setSubmitting(false);
     }
@@ -298,393 +215,361 @@ export default function ReportPage() {
 
   if (receipt) {
     return (
-      <div className="space-y-4">
-        <section className="rounded-2xl border border-tealcalm-500/40 bg-white p-5 shadow-sm space-y-4">
+      <section className="rounded-2xl border border-tealcalm-500/40 bg-white p-5 shadow-sm space-y-4">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-tealcalm-700">
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-            <h1 className="text-lg font-bold">Encrypted Report Saved</h1>
+            <h1 className="text-lg font-bold">Saved Safely</h1>
           </div>
-          <p className="text-xs text-warm-700">
-            Only ciphertext and a zero-knowledge verifier were sent. Write down or memorise your Case Code and Secret Phrase—nobody else can recover them.
+          <AudioPlayerButton
+            text={`Your case code is ${receipt.caseCode.split('').join(' ')}. We do not store this on your phone.`}
+          />
+        </div>
+
+        <div className="rounded-2xl bg-plum-50 p-4 text-center space-y-2">
+          <p className="text-xs font-semibold text-plum-800">YOUR CASE CODE</p>
+          <p
+            data-testid="receipt-case-code"
+            className="font-mono text-2xl font-bold text-plum-900"
+          >
+            {receipt.caseCode}
           </p>
-
-          <div className="rounded-xl border border-plum-200 bg-plum-50 p-4 space-y-2">
-            <div>
-              <p className="text-[11px] font-semibold uppercase text-plum-800">
-                Case Code
-              </p>
-              <p
-                data-testid="receipt-case-code"
-                className="font-mono text-lg font-bold text-plum-900"
-              >
-                {receipt.caseCode}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase text-plum-800">
-                Secret Phrase
-              </p>
-              <p
-                data-testid="receipt-secret-phrase"
-                className="font-mono text-base font-bold text-plum-900"
-              >
-                {receipt.secretPhrase}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                void navigator.clipboard?.writeText(
-                  `${receipt.caseCode} | ${receipt.secretPhrase}`
-                )
-              }
-              className="touch-target inline-flex items-center gap-1.5 rounded-lg border border-plum-300 bg-white px-3 py-1.5 text-xs font-medium text-plum-800"
-            >
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              Copy temporarily
-            </button>
-          </div>
-
-          <p className="text-xs text-warm-700">
-            Consented minimal referrals sent (SIMULATED/DEMO):{' '}
-            <strong>{receipt.referralCount}</strong> · Auto-deletes after{' '}
-            <strong>{retentionDays} days</strong>.
+          <p className="text-xs text-plum-800">
+            PIN: <strong>{receipt.pin}</strong> · Consented referrals (SIMULATED):{' '}
+            <strong>{receipt.referralCount}</strong>
           </p>
+        </div>
 
-          <div className="flex gap-2">
-            <Link
-              href="/my-plan"
-              className="touch-target flex-1 rounded-xl bg-plum-700 px-4 py-3 text-center text-sm font-semibold text-white"
-            >
-              Check Case Status
-            </Link>
-            <Link
-              href="/get-help"
-              className="touch-target flex-1 rounded-xl border border-warm-300 px-4 py-3 text-center text-sm font-medium text-warm-900"
-            >
-              Directory
-            </Link>
-          </div>
-        </section>
-      </div>
+        <p className="rounded-xl bg-amber-50 p-3 text-xs font-medium text-amber-950">
+          We do not store this code on your phone. Write it down safely or remember it to check status later.
+        </p>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            href="/my-plan"
+            className="touch-target flex items-center justify-center rounded-xl bg-plum-700 px-3 py-3 text-xs font-bold text-white"
+          >
+            Check Status
+          </Link>
+          <Link
+            href="/get-help"
+            className="touch-target flex items-center justify-center rounded-xl border border-warm-300 px-3 py-3 text-xs font-semibold"
+          >
+            Help Near Me
+          </Link>
+        </div>
+      </section>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="rounded-2xl border border-plum-200 bg-plum-50 p-4 space-y-1.5">
-        <div className="flex items-center gap-2 text-plum-900">
-          <FileLock2 className="h-5 w-5" aria-hidden="true" />
-          <h1 className="text-lg font-bold">{t('report.title')}</h1>
-        </div>
-        <p className="text-xs text-plum-800">{t('report.subtitle')}</p>
-        <p className="text-[11px] font-medium text-tealcalm-700">
-          Police reporting is never required. Every field below is optional.
-        </p>
-      </div>
+    <div className="space-y-4">
+      {/* Progress dots + Back */}
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setStep((s) => Math.max(0, s - 1))}
+          disabled={step === 0}
+          className="touch-target inline-flex items-center gap-1 rounded-xl border border-warm-200 bg-white px-3 text-xs font-semibold disabled:opacity-40"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back
+        </button>
 
-      {/* Section 13.12 Minor Age Gate */}
-      <div className="rounded-2xl border border-warm-200 bg-white p-4 space-y-2">
-        <label className="flex items-center justify-between gap-3 text-sm font-semibold text-warm-900">
-          <span>I am under 18 years old</span>
-          <input
-            type="checkbox"
-            data-testid="minor-toggle"
-            checked={isMinor}
-            onChange={(e) => setIsMinor(e.target.checked)}
-            className="h-5 w-5 accent-plum-700"
-          />
-        </label>
-        {isMinor && (
-          <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
-            {t('report.minorNotice')}
-          </p>
-        )}
-      </div>
-
-      {/* Structured Non-Identifying Fields */}
-      <section className="rounded-2xl border border-warm-200 bg-white p-4 space-y-3">
-        <h2 className="text-sm font-bold text-warm-900">1. What kind of support or event?</h2>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor="incident-type" className="block text-xs font-medium text-warm-700">
-              Incident type
-            </label>
-            <select
-              id="incident-type"
-              value={incidentCode}
-              onChange={(e) =>
-                setIncidentCode(e.target.value as typeof incidentCode)
-              }
-              className="touch-target mt-1 w-full rounded-xl border border-warm-300 bg-white px-2.5 py-2 text-xs"
-            >
-              <option value="physical">Physical harm</option>
-              <option value="sexual">Sexual violence</option>
-              <option value="emotional">Emotional / threats</option>
-              <option value="economic">Economic control</option>
-              <option value="online">Online harassment</option>
-              <option value="other">Other / prefer not to say</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="incident-setting" className="block text-xs font-medium text-warm-700">
-              Setting
-            </label>
-            <select
-              id="incident-setting"
-              value={setting}
-              onChange={(e) => setSetting(e.target.value as typeof setting)}
-              className="touch-target mt-1 w-full rounded-xl border border-warm-300 bg-white px-2.5 py-2 text-xs"
-            >
-              <option value="home">Home</option>
-              <option value="workplace">Workplace</option>
-              <option value="school">School / university</option>
-              <option value="online">Online</option>
-              <option value="public">Public place</option>
-              <option value="unspecified">Skip</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="rel-cat" className="block text-xs font-medium text-warm-700">
-              Relationship category
-            </label>
-            <select
-              id="rel-cat"
-              value={relationshipCategory}
-              onChange={(e) =>
-                setRelationshipCategory(e.target.value as typeof relationshipCategory)
-              }
-              className="touch-target mt-1 w-full rounded-xl border border-warm-300 bg-white px-2.5 py-2 text-xs"
-            >
-              <option value="partner">Partner / spouse</option>
-              <option value="family">Family member</option>
-              <option value="colleague">Colleague / teacher</option>
-              <option value="stranger">Stranger</option>
-              <option value="unknown">Prefer not to say</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="time-band" className="block text-xs font-medium text-warm-700">
-              Time of day
-            </label>
-            <select
-              id="time-band"
-              value={timeBand}
-              onChange={(e) => setTimeBand(e.target.value as typeof timeBand)}
-              className="touch-target mt-1 w-full rounded-xl border border-warm-300 bg-white px-2.5 py-2 text-xs"
-            >
-              <option value="morning">Morning</option>
-              <option value="afternoon">Afternoon</option>
-              <option value="evening">Evening</option>
-              <option value="night">Night</option>
-              <option value="unknown">Skip</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor="report-region" className="block text-xs font-medium text-warm-700">
-              Region (manual)
-            </label>
-            <select
-              id="report-region"
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-              className="touch-target mt-1 w-full rounded-xl border border-warm-300 bg-white px-2.5 py-2 text-xs"
-            >
-              {ETHIOPIA_REGIONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="incident-date" className="block text-xs font-medium text-warm-700">
-              Approximate date (optional)
-            </label>
-            <input
-              id="incident-date"
-              type="date"
-              value={incidentDate}
-              onChange={(e) => setIncidentDate(e.target.value)}
-              className="touch-target mt-1 w-full rounded-xl border border-warm-300 bg-white px-2.5 py-2 text-xs"
+        <div className="flex gap-1.5" aria-label={`Step ${step + 1} of 7`}>
+          {Array.from({ length: 7 }).map((_, i) => (
+            <span
+              key={i}
+              className={`h-2.5 w-2.5 rounded-full ${
+                i === step
+                  ? 'bg-plum-700 w-5'
+                  : i < step
+                  ? 'bg-tealcalm-600'
+                  : 'bg-warm-300'
+              }`}
             />
-          </div>
+          ))}
         </div>
 
         <button
           type="button"
-          onClick={handleGpsOptIn}
-          className="touch-target w-full rounded-xl border border-warm-200 px-3 py-2 text-left text-xs text-warm-700 hover:bg-warm-50"
+          onClick={() => setStep((s) => Math.min(6, s + 1))}
+          disabled={step === 6}
+          className="touch-target inline-flex items-center gap-1 rounded-xl border border-warm-200 bg-white px-3 text-xs font-semibold disabled:opacity-40"
         >
-          {gpsEnabled
-            ? `Optional GPS attached (encrypted locally only): ${gpsCoords}`
-            : 'GPS is OFF by default · Tap only if you want to include encrypted coordinates'}
+          Skip
+          <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
-      </section>
+      </div>
 
-      {/* Optional Narrative + Voice OFF by default */}
-      <section className="rounded-2xl border border-warm-200 bg-white p-4 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <label htmlFor="report-narrative" className="text-sm font-bold text-warm-900">
-            2. What happened (Optional · Encrypted locally)
+      {/* Step 0: What happened (icons multi-select, NO typing) */}
+      {step === 0 && (
+        <section className="rounded-2xl border border-warm-200 bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-bold">What happened?</h1>
+            <AudioPlayerButton
+              audioKey="report_q1"
+              text="What happened? Tap one or more pictures, or skip."
+            />
+          </div>
+          <p className="text-xs text-warm-700">Tap any that fit (no typing needed):</p>
+          <div className="grid grid-cols-2 gap-2.5">
+            {INCIDENT_ICONS.map((item) => {
+              const Icon = item.icon;
+              const active = selectedIncidents.includes(item.code);
+              return (
+                <button
+                  key={item.code}
+                  type="button"
+                  data-testid={`incident-tile-${item.code}`}
+                  onClick={() => toggleIncident(item.code)}
+                  className={`touch-target flex flex-col items-start gap-1 rounded-2xl border p-3.5 text-left ${
+                    active
+                      ? 'border-plum-600 bg-plum-50 ring-2 ring-plum-500/30'
+                      : 'border-warm-200 bg-warm-50'
+                  }`}
+                >
+                  <Icon className="h-6 w-6 text-plum-700" aria-hidden="true" />
+                  <span className="text-sm font-bold">{item.label}</span>
+                  <span className="text-[11px] text-warm-700">{item.am}</span>
+                </button>
+              );
+            })}
+          </div>
+          <label className="flex items-center justify-between rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+            <span>I am under 18 years old</span>
+            <input
+              type="checkbox"
+              checked={isMinor}
+              onChange={(e) => setIsMinor(e.target.checked)}
+              className="h-5 w-5 accent-plum-700"
+            />
           </label>
           <button
             type="button"
-            onClick={handleVoiceToggle}
-            className="touch-target inline-flex items-center gap-1 rounded-lg border border-warm-200 px-2.5 py-1 text-xs font-medium text-warm-800"
+            data-testid="report-next-btn"
+            onClick={() => setStep(1)}
+            className="touch-target w-full rounded-xl bg-plum-700 py-3 text-sm font-bold text-white"
           >
-            {voiceEnabled ? (
-              <>
-                <Mic className="h-3.5 w-3.5 text-plum-700" aria-hidden="true" />
-                Voice ON
-              </>
-            ) : (
-              <>
-                <MicOff className="h-3.5 w-3.5 text-warm-700" aria-hidden="true" />
-                Voice OFF
-              </>
-            )}
+            Next
           </button>
-        </div>
-
-        {voiceEnabled && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-950 space-y-1.5">
-            <p className="flex items-start gap-1.5">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                Privacy warning: Speaking aloud can be overheard nearby, and browser speech recognition may send audio to your device/browser vendor.
-              </span>
-            </p>
-            <button
-              type="button"
-              onClick={startVoiceDictation}
-              className="touch-target rounded-lg bg-amber-900 px-3 py-1 text-xs font-semibold text-white"
-            >
-              {isListening ? 'Listening...' : 'Tap to dictate'}
-            </button>
-          </div>
-        )}
-
-        <textarea
-          id="report-narrative"
-          data-testid="report-narrative"
-          rows={3}
-          value={narrative}
-          onChange={(e) => setNarrative(e.target.value)}
-          placeholder="Write only what you want to keep for yourself. Do not include names or photos of other people."
-          className="w-full rounded-xl border border-warm-300 p-3 text-sm focus:border-plum-600 focus:outline-none"
-        />
-
-        {/* Optional Photo with Client-Side EXIF Strip */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="report-photo"
-            className="touch-target flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-warm-300 bg-warm-50 px-3 py-2.5 text-xs font-medium text-warm-900 hover:bg-warm-100"
-          >
-            <ImageIcon className="h-4 w-4 text-plum-600" aria-hidden="true" />
-            <span>Attach optional photo (EXIF & GPS stripped before encrypting)</span>
-          </label>
-          <input
-            id="report-photo"
-            type="file"
-            accept="image/*"
-            onChange={(e) => void handlePhotoUpload(e)}
-            className="sr-only"
-          />
-          {sanitizedPhoto && (
-            <p className="text-xs font-medium text-tealcalm-700">
-              Photo sanitized locally (EXIF/GPS stripped · {Math.round(sanitizedPhoto.sizeBytes / 1024)} KB)
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* Per-service consent toggles */}
-      <section className="rounded-2xl border border-warm-200 bg-white p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-tealcalm-700" aria-hidden="true" />
-          <h2 className="text-sm font-bold text-warm-900">
-            3. Choose who receives a minimal referral (Optional)
-          </h2>
-        </div>
-
-        <label className="flex items-center justify-between rounded-xl bg-warm-50 p-2.5 text-xs font-medium">
-          <span>Stay anonymous (no name or phone shared)</span>
-          <input
-            type="checkbox"
-            checked={stayAnonymous}
-            onChange={(e) => setStayAnonymous(e.target.checked)}
-            className="h-5 w-5 accent-plum-700"
-          />
-        </label>
-
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          {(
-            [
-              ['medical', 'Medical Care'],
-              ['psychosocial', 'Psychosocial'],
-              ['legal', 'Free Legal Aid'],
-              ['shelter', 'Safe Shelter'],
-            ] as const
-          ).map(([svc, label]) => (
-            <label
-              key={svc}
-              className={`touch-target flex items-center gap-2 rounded-xl border p-2.5 font-medium ${
-                consentedServices.includes(svc)
-                  ? 'border-tealcalm-600 bg-tealcalm-50 text-tealcalm-700'
-                  : 'border-warm-200 bg-white text-warm-800'
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={consentedServices.includes(svc)}
-                onChange={() => toggleService(svc)}
-                className="h-4 w-4 accent-tealcalm-600"
-              />
-              <span>{label}</span>
-            </label>
-          ))}
-        </div>
-
-        <div className="rounded-xl bg-warm-50 p-3 text-[11px] text-warm-700 space-y-1">
-          <p className="font-semibold text-warm-900">
-            Exact data sent to selected services (hybrid-encrypted):
-          </p>
-          <p>
-            Service type, region ({region}), language ({language}), contact preference, urgency. Your full narrative is NOT sent unless you opt in below.
-          </p>
-          <label className="flex items-center gap-2 pt-1 font-medium text-warm-900">
-            <input
-              type="checkbox"
-              checked={shareNarrativeExplicitly}
-              onChange={(e) => setShareNarrativeExplicitly(e.target.checked)}
-              className="h-4 w-4 accent-plum-700"
-            />
-            <span>Also include my written note in the encrypted referral packet</span>
-          </label>
-        </div>
-      </section>
-
-      {error && (
-        <p role="alert" className="text-xs font-semibold text-red-700">
-          {error}
-        </p>
+        </section>
       )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        data-testid="submit-report-btn"
-        className="touch-target w-full rounded-xl bg-plum-700 px-4 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-plum-800 disabled:opacity-50"
-      >
-        {submitting ? 'Encrypting & Saving...' : 'Encrypt & Save Report'}
-      </button>
-    </form>
+      {/* Step 1: When */}
+      {step === 1 && (
+        <section className="rounded-2xl border border-warm-200 bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-bold">When did this happen?</h1>
+            <AudioPlayerButton
+              audioKey="report_q2"
+              text="When did this happen? Today, this week, or earlier?"
+            />
+          </div>
+          {(
+            [
+              ['today', 'Today (within 72h medical window)'],
+              ['week', 'This week'],
+              ['longer', 'Longer ago'],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              data-testid={`when-${val}`}
+              onClick={() => {
+                setWhenBand(val);
+                setStep(2);
+              }}
+              className="touch-target flex w-full items-center justify-between rounded-2xl border border-warm-200 bg-warm-50 px-4 py-3.5 text-left text-sm font-bold"
+            >
+              <span>{label}</span>
+            </button>
+          ))}
+        </section>
+      )}
+
+      {/* Step 2: Are you safe now */}
+      {step === 2 && (
+        <section className="rounded-2xl border border-warm-200 bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-bold">Are you safe right now?</h1>
+            <AudioPlayerButton audioKey="report_q3" text="Are you in a safe place right now?" />
+          </div>
+          {safeNow === 'no' && (
+            <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-950 space-y-2">
+              <p className="font-bold">Please get to safety and call 7711 or 991 now.</p>
+              <a
+                href={EMERGENCY_CONFIG.helpline.telHref}
+                className="touch-target inline-flex items-center gap-1 rounded-lg bg-red-700 px-3 py-2 font-bold text-white"
+              >
+                <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                Call {EMERGENCY_CONFIG.helpline.number}
+              </a>
+            </div>
+          )}
+          {(
+            [
+              ['yes', 'Yes, I am safe now'],
+              ['unsure', 'Not sure'],
+              ['no', 'No, I am in danger'],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              data-testid={`safe-${val}`}
+              onClick={() => {
+                setSafeNow(val);
+                if (val !== 'no') setStep(3);
+              }}
+              className="touch-target w-full rounded-2xl border border-warm-200 bg-warm-50 px-4 py-3.5 text-left text-sm font-bold"
+            >
+              {label}
+            </button>
+          ))}
+          {safeNow === 'no' && (
+            <button
+              type="button"
+              onClick={() => setStep(3)}
+              className="touch-target w-full rounded-xl bg-plum-700 py-3 text-sm font-bold text-white"
+            >
+              Continue Report
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* Step 3: What help do you want (consent toggles) */}
+      {step === 3 && (
+        <section className="rounded-2xl border border-warm-200 bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-bold">What help do you want?</h1>
+            <AudioPlayerButton audioKey="report_q4" text="What kind of help do you want?" />
+          </div>
+          <p className="text-xs text-warm-700">
+            Each selection is your explicit consent to connect that service:
+          </p>
+          <div className="grid grid-cols-2 gap-2.5">
+            {SUPPORT_OPTIONS.map((opt) => {
+              const Icon = opt.icon;
+              const active = wantedHelp.includes(opt.id);
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => toggleWantedHelp(opt.id)}
+                  className={`touch-target flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left ${
+                    active
+                      ? 'border-tealcalm-600 bg-tealcalm-50 text-tealcalm-700'
+                      : 'border-warm-200 bg-white text-warm-800'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  <span className="text-xs font-bold">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            data-testid="report-next-btn"
+            onClick={() => setStep(4)}
+            className="touch-target w-full rounded-xl bg-plum-700 py-3 text-sm font-bold text-white"
+          >
+            Next
+          </button>
+        </section>
+      )}
+
+      {/* Step 4: Region */}
+      {step === 4 && (
+        <section className="rounded-2xl border border-warm-200 bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-bold">Which region?</h1>
+            <AudioPlayerButton audioKey="report_q5" text="Which region are you in?" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {ETHIOPIA_REGIONS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => {
+                  setRegion(r);
+                  setStep(5);
+                }}
+                className={`touch-target rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                  region === r
+                    ? 'border-plum-600 bg-plum-50 text-plum-900'
+                    : 'border-warm-200 bg-warm-50'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Step 5: Contact preference */}
+      {step === 5 && (
+        <section className="rounded-2xl border border-warm-200 bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-bold">How to reach you?</h1>
+            <AudioPlayerButton
+              audioKey="report_q6"
+              text="How should services reach you? You can choose check back only."
+            />
+          </div>
+          {(
+            [
+              ['check_back', 'Do not contact me — I will check back with my code'],
+              ['call', 'Call (only if safe)'],
+              ['sms', 'SMS (only if safe)'],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              data-testid={`contact-${val}`}
+              onClick={() => {
+                setContactPref(val);
+                setStep(6);
+              }}
+              className="touch-target w-full rounded-2xl border border-warm-200 bg-warm-50 px-4 py-3.5 text-left text-xs font-bold"
+            >
+              {label}
+            </button>
+          ))}
+        </section>
+      )}
+
+      {/* Step 6: Big Number Pad 4-digit PIN & Submit */}
+      {step === 6 && (
+        <section className="rounded-2xl border border-warm-200 bg-white p-4 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-bold">Choose 4-digit PIN</h1>
+            <AudioPlayerButton
+              audioKey="report_pin"
+              text="Choose a 4-digit PIN using the big numbers."
+            />
+          </div>
+          <NumberPad
+            value={userPin}
+            onChange={setUserPin}
+            label="Tap 4 digits to protect your case code"
+          />
+          <button
+            type="button"
+            disabled={submitting || userPin.length < 4}
+            data-testid="submit-report-btn"
+            onClick={() => void handleSubmit()}
+            className="touch-target w-full rounded-xl bg-tealcalm-600 py-3.5 text-sm font-bold text-white disabled:opacity-50"
+          >
+            {submitting ? 'Encrypting...' : 'Finish & Get Case Code'}
+          </button>
+        </section>
+      )}
+    </div>
   );
 }
