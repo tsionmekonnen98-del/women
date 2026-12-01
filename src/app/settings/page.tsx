@@ -1,0 +1,193 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Sliders, Trash2, Shield, Eye, Volume2 } from 'lucide-react';
+import i18n, { LANGUAGE_META } from '@/lib/i18n';
+import { useSafeStore } from '@/lib/store';
+import { wipeAllLocalData } from '@/lib/storage';
+
+export default function SettingsPage() {
+  const language = useSafeStore((s) => s.language);
+  const setLanguage = useSafeStore((s) => s.setLanguage);
+  const accessibility = useSafeStore((s) => s.accessibility);
+  const updateAccessibility = useSafeStore((s) => s.updateAccessibility);
+  const retentionDays = useSafeStore((s) => s.retentionDays);
+  const setRetentionDays = useSafeStore((s) => s.setRetentionDays);
+  const optInEncryptedStorage = useSafeStore((s) => s.optInEncryptedStorage);
+  const setOptInEncryptedStorage = useSafeStore((s) => s.setOptInEncryptedStorage);
+  const recoveryDashboardEnabled = useSafeStore((s) => s.recoveryDashboardEnabled);
+  const setRecoveryDashboardEnabled = useSafeStore((s) => s.setRecoveryDashboardEnabled);
+  const sessionCases = useSafeStore((s) => s.sessionCases);
+  const revokeAllConsentsAndCases = useSafeStore((s) => s.revokeAllConsentsAndCases);
+  const wipeSensitiveMemory = useSafeStore((s) => s.wipeSensitiveMemory);
+
+  const [deletedNotice, setDeletedNotice] = useState('');
+
+  const handleWithdrawAndDeleteAll = async () => {
+    for (const c of sessionCases) {
+      await fetch(`/api/reports?verifierHash=${encodeURIComponent(c.verifierHash)}`, {
+        method: 'DELETE',
+      }).catch(() => {});
+    }
+    revokeAllConsentsAndCases();
+    await wipeAllLocalData();
+    wipeSensitiveMemory();
+    setDeletedNotice('All local data and session consent records deleted.');
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-warm-200 bg-white p-4 shadow-sm">
+        <div className="flex items-center gap-2 text-plum-800">
+          <Sliders className="h-5 w-5" aria-hidden="true" />
+          <h1 className="text-lg font-bold">Settings, Privacy & Accessibility</h1>
+        </div>
+      </div>
+
+      {/* Language */}
+      <section className="rounded-2xl border border-warm-200 bg-white p-4 space-y-2.5">
+        <h2 className="text-sm font-bold text-warm-900">Language</h2>
+        <div className="grid grid-cols-2 gap-2">
+          {LANGUAGE_META.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => {
+                setLanguage(l.code);
+                void i18n.changeLanguage(l.code);
+              }}
+              className={`touch-target rounded-xl border p-2.5 text-left text-xs ${
+                language === l.code
+                  ? 'border-plum-600 bg-plum-50 font-bold text-plum-900'
+                  : 'border-warm-200 text-warm-800'
+              }`}
+            >
+              <div>{l.label}</div>
+              <div className="text-[10px] text-warm-700">{l.englishName}</div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Inclusion & Accessibility (Section 9 & 13.9) */}
+      <section className="rounded-2xl border border-warm-200 bg-white p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Eye className="h-4 w-4 text-tealcalm-700" aria-hidden="true" />
+          <h2 className="text-sm font-bold text-warm-900">Accessibility & Inclusion</h2>
+        </div>
+
+        {(
+          [
+            ['highContrast', 'High-contrast mode'],
+            ['reducedMotion', 'Reduced motion'],
+            ['dyslexiaFont', 'Dyslexia-friendly font spacing'],
+            ['simpleLanguage', 'Simple-language mode (short sentences)'],
+            ['visualAlerts', 'Visual alerts instead of sound only'],
+            ['ttsEnabled', 'Text-to-speech helpers'],
+          ] as const
+        ).map(([key, label]) => (
+          <label
+            key={key}
+            className="flex items-center justify-between text-xs font-medium text-warm-900"
+          >
+            <span>{label}</span>
+            <input
+              type="checkbox"
+              checked={accessibility[key]}
+              onChange={(e) => updateAccessibility({ [key]: e.target.checked })}
+              className="h-5 w-5 accent-plum-700"
+            />
+          </label>
+        ))}
+
+        <div>
+          <label htmlFor="font-scale" className="block text-xs font-medium text-warm-900">
+            Adjustable text size
+          </label>
+          <select
+            id="font-scale"
+            value={accessibility.fontScale}
+            onChange={(e) =>
+              updateAccessibility({
+                fontScale: e.target.value as 'normal' | 'large' | 'xlarge',
+              })
+            }
+            className="touch-target mt-1 w-full rounded-xl border border-warm-300 bg-white px-3 py-2 text-xs"
+          >
+            <option value="normal">Standard (100%)</option>
+            <option value="large">Large (112.5%)</option>
+            <option value="xlarge">Extra Large (125%)</option>
+          </select>
+        </div>
+      </section>
+
+      {/* Storage, Retention & Recovery Dashboard */}
+      <section className="rounded-2xl border border-warm-200 bg-white p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Shield className="h-4 w-4 text-plum-700" aria-hidden="true" />
+          <h2 className="text-sm font-bold text-warm-900">Storage & Data Retention</h2>
+        </div>
+
+        <label className="flex items-center justify-between text-xs font-medium text-warm-900">
+          <span>Opt-in encrypted offline storage (IndexedDB)</span>
+          <input
+            type="checkbox"
+            checked={optInEncryptedStorage}
+            onChange={(e) => setOptInEncryptedStorage(e.target.checked)}
+            className="h-5 w-5 accent-plum-700"
+          />
+        </label>
+
+        <label className="flex items-center justify-between text-xs font-medium text-warm-900">
+          <span>Show optional Recovery Dashboard in My Plan</span>
+          <input
+            type="checkbox"
+            checked={recoveryDashboardEnabled}
+            onChange={(e) => setRecoveryDashboardEnabled(e.target.checked)}
+            className="h-5 w-5 accent-plum-700"
+          />
+        </label>
+
+        <div>
+          <label htmlFor="retention-days" className="block text-xs font-medium text-warm-900">
+            Auto-delete unclaimed anonymous reports after: <strong>{retentionDays} days</strong>
+          </label>
+          <input
+            id="retention-days"
+            type="range"
+            min={7}
+            max={180}
+            value={retentionDays}
+            onChange={(e) => setRetentionDays(Number(e.target.value))}
+            className="mt-1 w-full accent-plum-700"
+          />
+        </div>
+      </section>
+
+      {/* One-tap Delete Everything */}
+      <section className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-2.5">
+        <div className="flex items-center gap-2 text-red-900">
+          <Volume2 className="h-4 w-4" aria-hidden="true" />
+          <h2 className="text-sm font-bold">Withdraw Consent & Delete Everything</h2>
+        </div>
+        <p className="text-xs text-red-900">
+          Clears memory, encrypted IndexedDB vault, session caches, and revokes active session reports.
+        </p>
+        <button
+          type="button"
+          data-testid="delete-everything-btn"
+          onClick={() => void handleWithdrawAndDeleteAll()}
+          className="touch-target inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-3 text-xs font-bold text-white"
+        >
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          Withdraw Consent & Delete Everything
+        </button>
+        {deletedNotice && (
+          <p role="status" className="text-xs font-semibold text-red-900">
+            {deletedNotice}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
