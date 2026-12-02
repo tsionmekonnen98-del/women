@@ -1,12 +1,8 @@
-'use client';
-
 import React from 'react';
 import { Delete } from 'lucide-react';
-import { triggerHapticCue } from '@/lib/audio';
+import { useAppState } from '@/state/appState';
+import { playAudioClip, hapticSuccess } from '@/lib/audio';
 
-/**
- * Big 56px+ Number Pad for zero-typing 4-digit PIN entry (Section 4.3 & 4.4).
- */
 export function NumberPad({
   value,
   maxLength = 4,
@@ -18,33 +14,30 @@ export function NumberPad({
   onChange: (next: string) => void;
   label?: string;
 }) {
-  const pressDigit = (d: string) => {
-    triggerHapticCue(15);
+  const { language, muted, audioFirstMode } = useAppState();
+
+  const press = (d: string) => {
+    hapticSuccess();
+    if (audioFirstMode) {
+      void playAudioClip(`digit_${d}`, d, language, muted);
+    }
     if (value.length < maxLength) {
       onChange(value + d);
     }
   };
 
-  const backspace = () => {
-    triggerHapticCue(15);
-    onChange(value.slice(0, -1));
-  };
-
   return (
     <div className="space-y-3">
       <div className="text-center">
-        <p className="text-xs font-semibold text-warm-700">{label}</p>
-        <div
-          aria-live="polite"
-          className="mt-2 flex justify-center gap-2.5"
-        >
+        <p className="text-xs font-bold text-plum">{label}</p>
+        <div aria-live="polite" className="mt-2 flex justify-center gap-2.5">
           {Array.from({ length: maxLength }).map((_, i) => (
             <span
               key={i}
-              className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 font-mono text-lg font-bold ${
+              className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 font-mono text-xl font-bold ${
                 value[i]
-                  ? 'border-plum-600 bg-plum-50 text-plum-900'
-                  : 'border-warm-300 bg-white text-warm-700'
+                  ? 'border-plum bg-sunrise text-plum'
+                  : 'border-plum/30 bg-white text-plum/40'
               }`}
             >
               {value[i] ? '•' : ''}
@@ -59,8 +52,8 @@ export function NumberPad({
             key={digit}
             type="button"
             data-testid={`numpad-${digit}`}
-            onClick={() => pressDigit(digit)}
-            className="touch-target rounded-2xl border border-warm-200 bg-white text-xl font-bold text-warm-900 shadow-sm active:bg-plum-100"
+            onClick={() => press(digit)}
+            className="touch-target rounded-2xl border border-plum/20 bg-white text-xl font-bold text-plum shadow-sm active:bg-sunrise"
           >
             {digit}
           </button>
@@ -68,23 +61,23 @@ export function NumberPad({
         <button
           type="button"
           onClick={() => onChange('')}
-          className="touch-target rounded-2xl border border-warm-200 bg-warm-100 text-sm font-bold text-warm-900"
+          className="touch-target rounded-2xl border border-plum/20 bg-cream text-xs font-bold text-plum"
         >
           Clear
         </button>
         <button
           type="button"
           data-testid="numpad-0"
-          onClick={() => pressDigit('0')}
-          className="touch-target rounded-2xl border border-warm-200 bg-white text-xl font-bold text-warm-900 shadow-sm active:bg-plum-100"
+          onClick={() => press('0')}
+          className="touch-target rounded-2xl border border-plum/20 bg-white text-xl font-bold text-plum shadow-sm active:bg-sunrise"
         >
           0
         </button>
         <button
           type="button"
           aria-label="Backspace"
-          onClick={backspace}
-          className="touch-target flex items-center justify-center rounded-2xl border border-warm-200 bg-warm-100 text-warm-900"
+          onClick={() => onChange(value.slice(0, -1))}
+          className="touch-target flex items-center justify-center rounded-2xl border border-plum/20 bg-cream text-plum"
         >
           <Delete className="h-5 w-5" aria-hidden="true" />
         </button>

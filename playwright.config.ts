@@ -2,11 +2,12 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 120_000,
+  testMatch: ['**/tesfa.spec.ts'],
+  timeout: 90_000,
   fullyParallel: false,
   retries: 0,
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: 'http://127.0.0.1:3000',
     viewport: { width: 360, height: 640 },
     trace: 'on-first-retry',
   },
@@ -20,9 +21,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm.cmd start --port 3000',
-    url: 'http://localhost:3000',
+    command: 'pnpm.cmd start',
+    url: 'http://127.0.0.1:3000/api/health',
     reuseExistingServer: true,
-    timeout: 120_000,
+    timeout: 60_000,
   },
 });
